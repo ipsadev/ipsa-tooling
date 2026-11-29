@@ -76,26 +76,6 @@ services:
       retries: 6
       start_period: 15s
 
-  scp-verifier:
-    profiles: [verifier, staging]
-    image: ${VERIFIER_IMAGE:-amandagonsalvesx/ipsa-scp-verifier}:${VERIFIER_TAG:-latest}
-    restart: unless-stopped
-    ports:
-      - "${VERIFIER_PORT:-8110}:8110"
-    command:
-      - "--serve"
-      - "8110"
-      - "--network"
-      - "${VERIFIER_NETWORK:-mainnet}"
-    environment:
-      SCP_VERIFY_CORS_ORIGINS: "${VERIFIER_CORS_ORIGINS:-}"
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:8110/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   stellar-watcher:
     profiles: [watcher, local, staging]
     image: ${WATCHER_IMAGE:-stellar/stellar-core}:${WATCHER_TAG:-latest}

@@ -63,15 +63,13 @@ pub mod git {
 pub mod docker {
     use super::*;
 
-    const COMPOSE_PROFILES: [&str; 8] = [
+    const COMPOSE_PROFILES: [&str; 6] = [
         "--profile",
         "local",
         "--profile",
         "ibcv2",
         "--profile",
         "watcher",
-        "--profile",
-        "verifier",
     ];
 
     pub fn command(root: &Path, args: &[&str]) -> Result<()> {

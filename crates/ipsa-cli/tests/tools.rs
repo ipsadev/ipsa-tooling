@@ -12,8 +12,6 @@ fn compose_argv_prepends_profiles() {
             "ibcv2",
             "--profile",
             "watcher",
-            "--profile",
-            "verifier",
             "up",
             "-d",
             "cosmos"
@@ -32,9 +30,7 @@ fn compose_argv_with_no_extra_is_just_the_prefix() {
             "--profile",
             "ibcv2",
             "--profile",
-            "watcher",
-            "--profile",
-            "verifier"
+            "watcher"
         ]
     );
 }
