@@ -133,7 +133,6 @@ pub struct Config {
     pub cosmos: CosmosConfig,
     pub stellar: StellarConfig,
     pub relayer: RelayerConfig,
-    pub verifier: crate::services::verifier::VerifierConfig,
     pub api: ImageRef,
     pub gateway: GatewayConfig,
     pub deployment: DeploymentConfig,
@@ -209,7 +208,6 @@ impl Config {
         Self {
             stellar: StellarConfig::from_env(),
             relayer: RelayerConfig::from_env(root),
-            verifier: crate::services::verifier::VerifierConfig::from_env(),
             api: ImageRef {
                 image: get("API_IMAGE", ""),
                 tag: get("API_TAG", "latest"),

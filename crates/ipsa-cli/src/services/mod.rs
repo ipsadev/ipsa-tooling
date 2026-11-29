@@ -12,7 +12,6 @@ pub mod gateway;
 pub mod proof_api;
 pub mod relayer;
 pub mod stellar;
-pub mod verifier;
 
 #[derive(clap::Subcommand)]
 pub enum ServicesCmd {
@@ -47,8 +46,6 @@ pub struct ServiceArgs {
         help = "Act on the stellar-core watcher (optional SCP accelerator)"
     )]
     pub watcher: bool,
-    #[arg(long, help = "Act on the scp-verifier service")]
-    pub verifier: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -59,7 +56,6 @@ pub enum Service {
     Relayer,
     Postgres,
     Watcher,
-    Verifier,
 }
 
 impl Service {
@@ -71,12 +67,11 @@ impl Service {
             Self::Relayer => "relayer",
             Self::Postgres => "postgres",
             Self::Watcher => "stellar-watcher",
-            Self::Verifier => "scp-verifier",
         }
     }
 
     fn buildable(self) -> bool {
-        matches!(self, Self::Relayer | Self::Verifier)
+        matches!(self, Self::Relayer)
     }
 
     fn image(self, cfg: &Config) -> Result<String> {
@@ -84,7 +79,6 @@ impl Service {
             Self::Api => (&cfg.api, "API_IMAGE"),
             Self::Gateway => (&cfg.gateway.image, "GATEWAY_IMAGE"),
             Self::Relayer => (&cfg.relayer.image, "RELAYER_IMAGE"),
-            Self::Verifier => (&cfg.verifier.image, "VERIFIER_IMAGE"),
             Self::Cosmos => {
                 return Ok(get(
                     "COSMOS_CHAIN_IMAGE",
@@ -112,14 +106,13 @@ impl Service {
     }
 }
 
-const ALL: [Service; 7] = [
+const ALL: [Service; 6] = [
     Service::Api,
     Service::Gateway,
     Service::Cosmos,
     Service::Relayer,
     Service::Postgres,
     Service::Watcher,
-    Service::Verifier,
 ];
 
 fn selected(args: &ServiceArgs) -> Vec<Service> {
@@ -147,10 +140,6 @@ fn selected(args: &ServiceArgs) -> Vec<Service> {
 
     if args.watcher {
         picked.push(Service::Watcher);
-    }
-
-    if args.verifier {
-        picked.push(Service::Verifier);
     }
 
     if picked.is_empty() {
@@ -259,11 +248,6 @@ fn build_one(cfg: &Config, root: &Path, service: Service, push: bool) -> Result<
             let repo = relayer_repo(cfg, root)?;
 
             (format!("{repo}/Dockerfile.relayer"), repo)
-        }
-        Service::Verifier => {
-            let context = root.display().to_string();
-
-            (format!("{context}/crates/scp-verify/Dockerfile"), context)
         }
         Service::Api
         | Service::Gateway

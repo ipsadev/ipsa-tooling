@@ -10,7 +10,7 @@ It lives in its own repo and needs no other checkout. The stack it drives ships
 in [`stack/`](stack): the compose file, the simd devnet assets, the stellar-core
 watcher config and the relayer config template. The api, gateway and relayer run
 as published images; where the contracts and light-client releases, the images
-and the relayer and verifier sources live is read from `.env`, never built in.
+and the relayer source live is read from `.env`, never built in.
 
 ## How it works
 
@@ -240,7 +240,18 @@ counterparty first (`tx contracts deploy --cosmos`).
 
 #### Choosing and pinning the trust root
 
-The Stellar client's trust root is the SCP quorum set it is seeded with. The quorum set arrives over the gateway, which is untrusted transport, so the operator pins which one is acceptable rather than trusting whatever is served. Set `PINNED_QUORUM_SET_HASHES` to a comma-separated list of the sha256 fingerprints of the quorum set XDR you trust. Pick one by verifying a ledger independently and reading its fingerprint, for example `scp-verify --ledger <n>`, then pin that hash.
+The Stellar client's trust root is the SCP quorum set it is seeded with. The quorum set arrives over the gateway, which is untrusted transport, so the operator pins which one is acceptable rather than trusting whatever is served. Set `PINNED_QUORUM_SET_HASHES` to a comma-separated list of the sha256 fingerprints of the quorum set XDR you trust. Pick one by verifying a ledger independently and reading its fingerprint, then pin that hash.
+
+The verifier lives in [ipsadev/stellar-consensus-verifier](https://github.com/ipsadev/stellar-consensus-verifier), next to the SCP core it is built on. Verify a ledger with either:
+
+```sh
+cargo install scp-verify
+scp-verify --ledger <n>
+```
+
+```sh
+docker run --rm ghcr.io/ipsadev/scp-verify --ledger <n>
+```
 
 Creating the Stellar client fails closed: it refuses when `PINNED_QUORUM_SET_HASHES` is empty, when the gateway serves no quorum config, and when any served config's fingerprint is not pinned. Before it broadcasts anything it prints the decoded trust root, each config's `valid_from` and fingerprint followed by the quorum set's threshold and validators, so you can confirm what is being seeded.
 
@@ -561,8 +572,8 @@ ipsa services <pull|up|restart|down|build|push> [--api|--gateway|--cosmos]
 One namespace for the `api`, `gateway`, and `cosmos` services. A
 `--api` / `--gateway` / `--cosmos` flag selects the target;
 **omitting it acts on all**. Image tags resolve from `.env`. `build` and `push`
-apply to the relayer and verifier only: the api and gateway images are
-`ipsa-backend`'s releases, and the stack only pulls them.
+apply to the relayer only: the api and gateway images are `ipsa-backend`'s
+releases, and the stack only pulls them.
 
 | Command | What it does |
 |---|---|
@@ -577,11 +588,9 @@ apply to the relayer and verifier only: the api and gateway images are
 and is rejected for build/push. The **relayer** is built from a separate
 repo: the CLI clones `RELAYER_REPO_URL` into `target/relayer` (or updates
 it), checks out `RELAYER_BRANCH`, then builds from there; with no
-`RELAYER_REPO_URL` it builds the local checkout at `RELAYER_CONTEXT`. The
-**verifier** is built from the in-repo `crates/scp-verify` (its `Dockerfile`,
-with the workspace root as the build context) — no clone.
+`RELAYER_REPO_URL` it builds the local checkout at `RELAYER_CONTEXT`.
 
-Both build for the **host architecture only** — multi-arch (amd64 + arm64)
+It builds for the **host architecture only** — multi-arch (amd64 + arm64)
 manifests are published by the CD workflows (`api-cd` / `gateway-cd`), which
 build each arch on a native runner. Building amd64 locally on an arm64 host
 would cross-compile under QEMU, so it is intentionally left to CI.
@@ -646,7 +655,7 @@ checksum. Defaults shown.
 | `TRANSFER_PORT` / `MOCK_CLIENT_TYPE` / `ATTESTATION_CLIENT_TYPE` / `TENDERMINT_CLIENT_TYPE` | `transfer` / `mock` / `attestation` / `07-tendermint` | router wiring |
 | `API_IMAGE` / `API_TAG` / `API_REGISTRY` | _(required)_ / `latest` / _(none)_ | api image the stack pulls |
 | `GATEWAY_IMAGE` / `GATEWAY_TAG` / `GATEWAY_REGISTRY` | _(required)_ / `latest` / _(none)_ | gateway image the stack pulls |
-| `RELAYER_IMAGE` / `VERIFIER_IMAGE` | _(required to build)_ | relayer and verifier images to build/push |
+| `RELAYER_IMAGE` | _(required to build)_ | relayer image to build/push |
 | `RELAYER_CONTEXT` | _(none)_ | a local relayer checkout to build when `RELAYER_REPO_URL` is unset |
 
 > `RELAYER_REPO_URL` / `RELAYER_BRANCH` locate the relayer source for
